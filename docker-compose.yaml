@@ -1,0 +1,139 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_DB: kroaddy
+      POSTGRES_USER: kroaddy
+      POSTGRES_PASSWORD: 12345678
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - api-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U kroaddy" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  configuration:
+    build:
+      context: ./configuration
+      dockerfile: Dockerfile
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    networks:
+      - api-network
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kroaddy
+      SERVER_PORT: 8888
+    volumes:
+      - /tmp
+
+  eureka:
+    build:
+      context: ./eureka
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - api-network
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kroaddy
+      SERVER_PORT: 8761
+    volumes:
+      - /tmp
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: gateway-server
+    ports:
+      - "8080:8080"
+    networks:
+      - api-network
+    depends_on:
+      - eureka
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kroaddy
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka:8761/eureka
+      SERVER_PORT: 8080
+    volumes:
+      - /tmp
+
+  common-service:
+    build:
+      context: ./services/common-service
+      dockerfile: Dockerfile
+    container_name: common-service
+    ports:
+      - "8081:8081"
+    networks:
+      - api-network
+    depends_on:
+      - eureka
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kroaddy
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka:8761/eureka
+      SERVER_PORT: 8081
+    volumes:
+      - /tmp
+
+  soccer-service:
+    build:
+      context: ./services/soccer-service
+      dockerfile: Dockerfile
+    container_name: soccer-service
+    ports:
+      - "8082:8082"
+    networks:
+      - api-network
+    depends_on:
+      - eureka
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kroaddy
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka:8761/eureka
+      SERVER_PORT: 8082
+    volumes:
+      - /tmp
+
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    container_name: user-service
+    ports:
+      - "8083:8083"
+    networks:
+      - api-network
+    depends_on:
+      - eureka
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kroaddy
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka:8761/eureka
+      SERVER_PORT: 8083
+    volumes:
+      - /tmp
+
+volumes:
+  postgres_data:
+
+
+networks:
+  api-network:
+    driver: bridge

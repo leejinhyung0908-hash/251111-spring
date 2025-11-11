@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: api
+  mvc:
+    view:
+      prefix: /
+      suffix: .html
+  web:
+    resources:
+      static-locations: classpath:/static/,classpath:/templates/
+  datasource:
+    url: jdbc:postgresql://localhost:5432/kroaddy
+    username: kroaddy
+    password: 12345678
+  jpa:
+    hibernate:
+      ddl-auto: create
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+server:
+  port: 8888
+spring:
+  application:
+    name: config-server
+  cloud:
+    config:
+      server:
+        encrypt:
+          enabled: false
+        git:
+          uri: git@github.com:leejinhyung0908-hash/secret.git
+          default-label: main
+          ignoreLocalSshSettings: true
+          strictHostKeyChecking: false
+          hostKey:
+          hostKeyAlgorithm:
+          privateKey: ${CONFIG_SERVER_PRIVATE_KEY}|
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: refresh
+  endpoint:
+    shutdown:
+      enabled: true
+    health:
+      show_details: always
+encrypt:
+  key: my-secret
